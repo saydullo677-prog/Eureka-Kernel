@@ -25,10 +25,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache clang lld llvm curl flex git libssl-dev libncurses5-dev lz4 python3 zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Integrate KernelSU-Next
+      - name: Integrate KernelSU-Next (Legacy)
         run: |
           rm -rf KernelSU drivers/kernelsu
-          git clone --depth=1 ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
+          git clone --depth=1 -b legacy ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
           ln -sf $(pwd)/KernelSU-Next/kernel $(pwd)/drivers/kernelsu
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
@@ -41,8 +41,18 @@ jobs:
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Upload Kernel Image
+      - name: Package AnyKernel3 Zip
+        run: |
+          git clone --depth=1 https://github.com
+          rm -rf AnyKernel3/.git AnyKernel3/README.md AnyKernel3/modules AnyKernel3/patch AnyKernel3/ramdisk
+          cp out/arch/arm64/boot/Image AnyKernel3/
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=\/dev\/block\/platform\/13500000.dwmmc0\/by-name\/BOOT;/g' AnyKernel3/anykernel.sh
+          sed -i 's/is_slot_device=0;/is_slot_device=0;/g' AnyKernel3/anykernel.sh
+          cd AnyKernel3 && zip -r9 ../Eureka-A40-KSUN-AnyKernel3.zip *
+
+      - name: Upload AnyKernel3 Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-A40-KSUN-Image
-          path: out/arch/arm64/boot/Image
+          name: Eureka-A40-KSUN-AnyKernel3
+          path: Eureka-A40-KSUN-AnyKernel3.zip
