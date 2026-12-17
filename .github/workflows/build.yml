@@ -1,4 +1,4 @@
-lname: Build Eureka Kernel with KSUN
+name: Build Eureka Kernel with KSUN
 
 on:
   workflow_dispatch:
