@@ -23,7 +23,8 @@ jobs:
       - name: Replace old KernelSU with KernelSU-Next
         run: |
           rm -rf KernelSU drivers/kernelsu
-          curl -LSs "https://githubusercontent.com" | bash -
+          URL="https://githubusercontent.com"
+          curl -LSs "$URL" | bash -
 
       - name: Build Kernel
         uses: dabao1955/kernel_build_action@main
