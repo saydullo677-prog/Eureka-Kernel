@@ -1,4 +1,4 @@
-lname: Build Eureka Kernel with KSUN
+name: Build Eureka Kernel with KSUN
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
       - name: Build Kernel
         uses: dabao1955/kernel_build_action@main
         with:
-          kernel-url: https://github.com
+          kernel-url: ${{ github.server_url }}/${{ github.repository }}
           kernel-branch: ${{ github.event.inputs.branch }}
           config: exynos7885-a40_defconfig
           arch: arm64
@@ -25,7 +25,7 @@ jobs:
           android-version: "12"
           ksu: true
           ksu-other: true
-          ksu-url: https://github.com
+          ksu-url: ${{ github.server_url }}/KernelSU-Next/KernelSU-Next
           ksu-branch: next
           anykernel3: true
           release: true
