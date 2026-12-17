@@ -1,0 +1,38 @@
+name: Build Eureka Kernel with KSUN
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch tanlang (R15-OneUI yoki R24U)'
+        required: true
+        default: 'R15-OneUI'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+          submodules: true
+
+      - name: Replace old KernelSU with KernelSU-Next
+        run: |
+          rm -rf KernelSU drivers/kernelsu
+          curl -LSs "https://githubusercontent.com" | bash -
+
+      - name: Build Kernel
+        uses: dabao1955/kernel_build_action@main
+        with:
+          kernel-dir: .
+          config: exynos7885-a40_defconfig
+          arch: arm64
+          aosp-clang: true
+          android-version: "12"
+          ksu: false
+          anykernel3: true
+          release: true
