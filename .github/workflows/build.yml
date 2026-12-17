@@ -1,4 +1,4 @@
-name: Build Eureka Kernel with KSUN
+lname: Build Eureka Kernel with KSUN
 
 on:
   workflow_dispatch:
@@ -14,19 +14,35 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Build Kernel
-        uses: dabao1955/kernel_build_action@main
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
         with:
-          kernel-url: ${{ github.server_url }}/${{ github.repository }}
-          kernel-branch: ${{ github.event.inputs.branch }}
-          config: exynos7885-a40_defconfig
-          arch: arm64
-          aosp-gcc: true
-          aosp-clang: true
-          android-version: "12"
-          ksu: true
-          ksu-other: true
-          ksu-url: ${{ github.server_url }}/KernelSU-Next/KernelSU-Next
-          ksu-version: next
-          anykernel3: true
-          release: true
+          ref: ${{ github.event.inputs.branch }}
+          submodules: true
+
+      - name: Install Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache clang lld llvm curl flex git libssl-dev libncurses5-dev lz4 python3 zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Integrate KernelSU-Next
+        run: |
+          rm -rf KernelSU drivers/kernelsu
+          git clone --depth=1 -b next ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
+          ln -sf $(pwd)/KernelSU-Next/kernel $(pwd)/drivers/kernelsu
+          grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
+          grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+          echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos7885-a40_defconfig
+
+      - name: Compile Kernel
+        run: |
+          export ARCH=arm64
+          export SUBARCH=arm64
+          make O=out ARCH=arm64 exynos7885-a40_defconfig
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+
+      - name: Upload Kernel Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eureka-A40-KSUN-Image
+          path: out/arch/arm64/boot/Image
