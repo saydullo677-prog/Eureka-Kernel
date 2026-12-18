@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Branch tanlang (R15-OneUI yoki R24U)'
+        description: 'Branch tanlang (R24U yoki R15-OneUI)'
         required: true
-        default: 'R15-OneUI'
+        default: 'R24U'
 
 jobs:
   build:
@@ -42,17 +42,15 @@ jobs:
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Package AnyKernel3 Zip
+      - name: Package Official Eureka Zip
         run: |
-          git clone --depth=1 ${{ github.server_url }}/osm0sis/AnyKernel3.git
-          rm -rf AnyKernel3/.git AnyKernel3/README.md AnyKernel3/modules AnyKernel3/patch AnyKernel3/ramdisk
-          cp out/arch/arm64/boot/Image AnyKernel3/
-          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
-          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=\/dev\/block\/platform\/13500000.dwmmc0\/by-name\/BOOT;/g' AnyKernel3/anykernel.sh
-          cd AnyKernel3 && zip -r9 ../Eureka-A40-KSUN-AnyKernel3.zip *
+          cp out/arch/arm64/boot/Image kernel_zip/anykernel/
+          [ -f out/arch/arm64/boot/dtb.img ] && cp out/arch/arm64/boot/dtb.img kernel_zip/anykernel/ || true
+          sed -i 's/DEVICE_MODEL/A405/g' kernel_zip/anykernel/anykernel.sh || true
+          cd kernel_zip/anykernel && zip -r9 ../../Eureka-A40-KSUN-Official.zip *
 
-      - name: Upload AnyKernel3 Zip
+      - name: Upload Eureka Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-A40-KSUN-AnyKernel3
-          path: Eureka-A40-KSUN-AnyKernel3.zip
+          name: Eureka-A40-KSUN-Official
+          path: Eureka-A40-KSUN-Official.zip
