@@ -1,4 +1,4 @@
-name: Build Eureka A40 P6 Enforcing KSUN
+lname: Build Eureka A40 P6 Enforcing KSUN
 
 on:
   workflow_dispatch:
@@ -42,9 +42,10 @@ jobs:
           mkdir -p out
           cp arch/arm64/configs/p6_enforcing_defconfig out/.config
           echo 'CONFIG_LITTLE_CPU_MASK="0-5"' >> out/.config
+          echo 'CONFIG_BIG_CPU_MASK="6-7"' >> out/.config
           echo "CONFIG_KSU=y" >> out/.config
           echo "CONFIG_KSU_MANUAL_HOOK=y" >> out/.config
-          yes "" | make O=out ARCH=arm64 oldconfig
+          make O=out ARCH=arm64 olddefconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Upload Clean P6 Enforcing Image
@@ -52,4 +53,3 @@ jobs:
         with:
           name: Eureka-A40-P6-Enforcing-KSUN-Image
           path: out/arch/arm64/boot/Image
-
