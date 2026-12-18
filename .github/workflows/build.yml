@@ -41,6 +41,8 @@ jobs:
           export SUBARCH=arm64
           mkdir -p out
           cp arch/arm64/configs/p6_enforcing_defconfig out/.config
+          sed -i '/LITTLE_CPU_MASK/d' out/.config
+          sed -i '/BIG_CPU_MASK/d' out/.config
           echo 'CONFIG_LITTLE_CPU_MASK="0-5"' >> out/.config
           echo 'CONFIG_BIG_CPU_MASK="6-7"' >> out/.config
           echo "CONFIG_KSU=y" >> out/.config
