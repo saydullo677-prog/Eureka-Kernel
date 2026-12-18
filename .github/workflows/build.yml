@@ -49,9 +49,11 @@ jobs:
           sed -i '/CONFIG_UH/d' /tmp/p6_clean
           sed -i '/CONFIG_RKP/d' /tmp/p6_clean
           sed -i '/FS_LOG/d' /tmp/p6_clean
+          sed -i '/STLOG/d' /tmp/p6_clean
           sed -i '/CONFIG_SEC_DEBUG/d' /tmp/p6_clean
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/p6_clean
+          sed -i 's/CONFIG_PROC_STLOG=y/# CONFIG_PROC_STLOG is not set/g' out/.config
           sed -i 's/CONFIG_FS_LOG=y/# CONFIG_FS_LOG is not set/g' out/.config
           sed -i 's/CONFIG_UH=y/# CONFIG_UH is not set/g' out/.config
           sed -i 's/CONFIG_RKP=y/# CONFIG_RKP is not set/g' out/.config
