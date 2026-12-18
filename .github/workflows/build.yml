@@ -1,4 +1,4 @@
-lname: Build Eureka A40 P6 Enforcing KSUN
+name: Build Eureka A40 P6 Enforcing KSUN
 
 on:
   workflow_dispatch:
