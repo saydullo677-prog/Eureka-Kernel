@@ -44,8 +44,10 @@ jobs:
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
+          cp arch/arm64/configs/p6_enforcing_defconfig /tmp/p6_clean
+          sed -i '/BPF/d' /tmp/p6_clean
           make O=out ARCH=arm64 exynos7885-a40_defconfig
-          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/p6_enforcing_defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/p6_clean
           sed -i 's/# CONFIG_SECURITY_SELINUX_DEVELOP is not set/CONFIG_SECURITY_SELINUX_DEVELOP=y/g' out/.config
           echo "CONFIG_SECURITY_SELINUX_DEVELOP=y" >> out/.config
           echo "CONFIG_KSU=y" >> out/.config
