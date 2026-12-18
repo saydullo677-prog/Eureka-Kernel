@@ -35,14 +35,19 @@ jobs:
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
 
+      - name: Lock SELinux to Strict Enforcing
+        run: |
+          sed -i 's/selinux_enforcing = 0;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
+          sed -i 's/selinux_enforcing = new_value;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
+
       - name: Compile Kernel
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/p6_enforcing_defconfig
-          sed -i 's/CONFIG_SECURITY_SELINUX_DEVELOP=y/# CONFIG_SECURITY_SELINUX_DEVELOP is not set/g' out/.config
-          echo "CONFIG_SECURITY_SELINUX_ALWAYS_ENFORCE=y" >> out/.config
+          sed -i 's/# CONFIG_SECURITY_SELINUX_DEVELOP is not set/CONFIG_SECURITY_SELINUX_DEVELOP=y/g' out/.config
+          echo "CONFIG_SECURITY_SELINUX_DEVELOP=y" >> out/.config
           echo "CONFIG_KSU=y" >> out/.config
           echo "CONFIG_KSU_MANUAL_HOOK=y" >> out/.config
           make O=out ARCH=arm64 olddefconfig
