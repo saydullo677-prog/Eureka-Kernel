@@ -35,19 +35,10 @@ jobs:
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
 
-      - name: Lock SELinux to Strict Enforcing & Fix Namespace
+      - name: Lock SELinux to Strict Enforcing
         run: |
           sed -i 's/selinux_enforcing = 0;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
           sed -i 's/selinux_enforcing = new_value;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
-          python3 -c '
-          with open("fs/namespace.c", "r") as f:
-              lines = f.readlines()
-          for i in range(175, min(200, len(lines))):
-              if "bd_dev" in lines[i] or "umount_exit_str" in lines[i] or "mnt_flags" in lines[i]:
-                  lines[i] = "// " + lines[i]
-          with open("fs/namespace.c", "w") as f:
-              f.writelines(lines)
-          '
 
       - name: Compile Kernel
         run: |
@@ -57,10 +48,11 @@ jobs:
           sed -i '/BPF/d' /tmp/p6_clean
           sed -i '/CONFIG_UH/d' /tmp/p6_clean
           sed -i '/CONFIG_RKP/d' /tmp/p6_clean
-          sed -i '/UMOUNT/d' /tmp/p6_clean
+          sed -i '/FS_LOG/d' /tmp/p6_clean
           sed -i '/CONFIG_SEC_DEBUG/d' /tmp/p6_clean
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/p6_clean
+          sed -i 's/CONFIG_FS_LOG=y/# CONFIG_FS_LOG is not set/g' out/.config
           sed -i 's/CONFIG_UH=y/# CONFIG_UH is not set/g' out/.config
           sed -i 's/CONFIG_RKP=y/# CONFIG_RKP is not set/g' out/.config
           sed -i 's/# CONFIG_SECURITY_SELINUX_DEVELOP is not set/CONFIG_SECURITY_SELINUX_DEVELOP=y/g' out/.config
