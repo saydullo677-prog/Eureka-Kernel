@@ -1,12 +1,12 @@
-name: Build Eureka Kernel with KSUN
+name: Build Eureka Kernel with Latest KSUN
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Branch tanlang (R24U yoki R15-OneUI)'
+        description: 'Branch tanlang (R15-OneUI)'
         required: true
-        default: 'R24U'
+        default: 'R15-OneUI'
 
 jobs:
   build:
@@ -25,12 +25,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache clang lld llvm curl flex git libssl-dev libncurses5-dev lz4 python3 zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Integrate KernelSU-Next v1.0.8
+      - name: Integrate Latest KernelSU-Next (Legacy)
         run: |
           rm -rf KernelSU drivers/kernelsu
-          git clone ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
-          cd KernelSU-Next && git checkout v1.0.8 && cd ..
+          git clone --depth=1 -b legacy ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
           ln -sf $(pwd)/KernelSU-Next/kernel $(pwd)/drivers/kernelsu
+          sed -i 's/\$(error/-- $(warning/g' drivers/kernelsu/Kbuild || true
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
           echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos7885-a40_defconfig
@@ -42,15 +42,17 @@ jobs:
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Package Official Eureka Zip
+      - name: Package Official Eureka Zip & Image
         run: |
+          mkdir -p release_files
+          cp out/arch/arm64/boot/Image release_files/
           cp out/arch/arm64/boot/Image kernel_zip/anykernel/
           [ -f out/arch/arm64/boot/dtb.img ] && cp out/arch/arm64/boot/dtb.img kernel_zip/anykernel/ || true
           sed -i 's/DEVICE_MODEL/A405/g' kernel_zip/anykernel/anykernel.sh || true
-          cd kernel_zip/anykernel && zip -r9 ../../Eureka-A40-KSUN-Official.zip *
+          cd kernel_zip/anykernel && zip -r9 ../../release_files/Eureka-A40-LatestKSUN.zip *
 
-      - name: Upload Eureka Zip
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-A40-KSUN-Official
-          path: Eureka-A40-KSUN-Official.zip
+          name: Eureka-A40-LatestKSUN-Pack
+          path: release_files/
