@@ -1,10 +1,10 @@
-name: Build Eureka A40 Android15 Latest KSUN
+name: Build Eureka A40 P6 Enforcing KSUN
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Android 15 branch (R24U yoki R15-Next)'
+        description: 'Branch tanlang (R24U)'
         required: true
         default: 'R24U'
 
@@ -34,18 +34,21 @@ jobs:
           sed -i '1i #ifndef ALIGN_DOWN\n#define ALIGN_DOWN(x, a) __ALIGN_KERNEL((x) - ((a) - 1), (a))\n#endif' drivers/kernelsu/feature/adb_root.c || true
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
-          echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos7885-a40_defconfig
-          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos7885-a40_defconfig
 
       - name: Compile Kernel
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
-          make O=out ARCH=arm64 exynos7885-a40_defconfig
+          mkdir -p out
+          cp arch/arm64/configs/p6_enforcing_defconfig out/.config
+          echo 'CONFIG_LITTLE_CPU_MASK="0-5"' >> out/.config
+          echo "CONFIG_KSU=y" >> out/.config
+          echo "CONFIG_KSU_MANUAL_HOOK=y" >> out/.config
+          yes "" | make O=out ARCH=arm64 oldconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Upload Clean A40 Image
+      - name: Upload Clean P6 Enforcing Image
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-A40-Android15-KSUN-Image
+          name: Eureka-A40-P6-Enforcing-KSUN-Image
           path: out/arch/arm64/boot/Image
