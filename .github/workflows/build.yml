@@ -41,14 +41,12 @@ jobs:
           sed -i 's/selinux_enforcing = new_value;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
           python3 -c '
           with open("fs/namespace.c", "r") as f:
-              s = f.read()
-          s = s.replace("sys_umount_trace_status", "0 && sys_umount_trace_status")
-          s = s.replace("MAJOR(bd_dev)", "0")
-          s = s.replace("MINOR(bd_dev)", "0")
-          s = s.replace("mnt_flags,", "0,")
-          s = s.replace("umount_exit_str[0 && sys_umount_trace_status]", "\"\"")
+              lines = f.readlines()
+          for i in range(175, min(200, len(lines))):
+              if "bd_dev" in lines[i] or "umount_exit_str" in lines[i] or "mnt_flags" in lines[i]:
+                  lines[i] = "// " + lines[i]
           with open("fs/namespace.c", "w") as f:
-              f.write(s)
+              f.writelines(lines)
           '
 
       - name: Compile Kernel
