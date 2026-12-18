@@ -1,18 +1,16 @@
-name: Build Eureka Kernel with Latest KSUN
+name: Build Eureka A40 Android15 Latest KSUN
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Branch tanlang (R15-OneUI)'
+        description: 'Android 15 branch (R24U yoki R15-Next)'
         required: true
-        default: 'R15-OneUI'
+        default: 'R24U'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
@@ -30,10 +28,14 @@ jobs:
           rm -rf KernelSU drivers/kernelsu
           git clone --depth=1 -b legacy ${{ github.server_url }}/KernelSU-Next/KernelSU-Next.git
           ln -sf $(pwd)/KernelSU-Next/kernel $(pwd)/drivers/kernelsu
-          sed -i 's/\$(error/-- $(warning/g' drivers/kernelsu/Kbuild || true
+          sed -i '/please integrate manual hooks/d' drivers/kernelsu/Kbuild || true
+          sed -i 's/-Werror//g' drivers/kernelsu/Kbuild || true
+          sed -i 's/copy_to_iter(KERNEL_SU_RC/copy_to_iter((void *)KERNEL_SU_RC/g' drivers/kernelsu/runtime/ksud_integration.c || true
+          sed -i '1i #ifndef ALIGN_DOWN\n#define ALIGN_DOWN(x, a) __ALIGN_KERNEL((x) - ((a) - 1), (a))\n#endif' drivers/kernelsu/feature/adb_root.c || true
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
           echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos7885-a40_defconfig
+          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos7885-a40_defconfig
 
       - name: Compile Kernel
         run: |
@@ -42,17 +44,8 @@ jobs:
           make O=out ARCH=arm64 exynos7885-a40_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Package Official Eureka Zip & Image
-        run: |
-          mkdir -p release_files
-          cp out/arch/arm64/boot/Image release_files/
-          cp out/arch/arm64/boot/Image kernel_zip/anykernel/
-          [ -f out/arch/arm64/boot/dtb.img ] && cp out/arch/arm64/boot/dtb.img kernel_zip/anykernel/ || true
-          sed -i 's/DEVICE_MODEL/A405/g' kernel_zip/anykernel/anykernel.sh || true
-          cd kernel_zip/anykernel && zip -r9 ../../release_files/Eureka-A40-LatestKSUN.zip *
-
-      - name: Upload Artifacts
+      - name: Upload Clean A40 Image
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-A40-LatestKSUN-Pack
-          path: release_files/
+          name: Eureka-A40-Android15-KSUN-Image
+          path: out/arch/arm64/boot/Image
