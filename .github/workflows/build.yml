@@ -35,10 +35,11 @@ jobs:
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
 
-      - name: Lock SELinux to Strict Enforcing
+      - name: Lock SELinux to Strict Enforcing & Fix Proc
         run: |
           sed -i 's/selinux_enforcing = 0;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
           sed -i 's/selinux_enforcing = new_value;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
+          sed -i 's/proc_pid_make_inode(dir->i_sb, task);/proc_pid_make_inode(dir->i_sb, task, S_IFDIR | S_IRUGO | S_IXUGO);/g' fs/proc/base.c || true
 
       - name: Compile Kernel
         run: |
