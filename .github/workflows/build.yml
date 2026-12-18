@@ -35,10 +35,21 @@ jobs:
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu/Kconfig" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
 
-      - name: Lock SELinux to Strict Enforcing
+      - name: Lock SELinux to Strict Enforcing & Fix Namespace
         run: |
           sed -i 's/selinux_enforcing = 0;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
           sed -i 's/selinux_enforcing = new_value;/selinux_enforcing = 1;/g' security/selinux/selinuxfs.c || true
+          python3 -c '
+          with open("fs/namespace.c", "r") as f:
+              s = f.read()
+          s = s.replace("sys_umount_trace_status", "0 && sys_umount_trace_status")
+          s = s.replace("MAJOR(bd_dev)", "0")
+          s = s.replace("MINOR(bd_dev)", "0")
+          s = s.replace("mnt_flags,", "0,")
+          s = s.replace("umount_exit_str[0 && sys_umount_trace_status]", "\"\"")
+          with open("fs/namespace.c", "w") as f:
+              f.write(s)
+          '
 
       - name: Compile Kernel
         run: |
