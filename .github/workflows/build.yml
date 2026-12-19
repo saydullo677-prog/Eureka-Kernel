@@ -42,6 +42,8 @@ jobs:
           sed -i 's/proc_pid_make_inode(dir->i_sb, task);/proc_pid_make_inode(dir->i_sb, task, S_IFDIR | S_IRUGO | S_IXUGO);/g' fs/proc/base.c || true
           sed -i 's/sched_small_task_threshold/200/g' kernel/sched/fair.c || true
           sed -i 's/atomic_notifier_chain_register(&hardlockup_notifier_list, &nb_hardlockup_block);/\/\/ disabled hardlockup notifier/g' drivers/clocksource/exynos_mct.c || true
+          sed -i 's/void sl_softirq_entry(/void sl_softirq_entry_unused(/g' kernel/watchdog.c || true
+          sed -i 's/void sl_softirq_exit(/void sl_softirq_exit_unused(/g' kernel/watchdog.c || true
 
       - name: Compile Kernel
         run: |
