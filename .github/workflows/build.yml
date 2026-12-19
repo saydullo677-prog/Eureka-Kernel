@@ -44,6 +44,8 @@ jobs:
           sed -i 's/atomic_notifier_chain_register(&hardlockup_notifier_list, &nb_hardlockup_block);/\/\/ disabled hardlockup notifier/g' drivers/clocksource/exynos_mct.c || true
           sed -i 's/void sl_softirq_entry(/void sl_softirq_entry_unused(/g' kernel/watchdog.c || true
           sed -i 's/void sl_softirq_exit(/void sl_softirq_exit_unused(/g' kernel/watchdog.c || true
+          sed -i 's/DPU_EVENT_LOG(DPU_EVT_DSIM_SUSPEND/\/\/ DPU_EVENT_LOG(DPU_EVT_DSIM_SUSPEND/g' drivers/video/fbdev/exynos/dpu_7885/dsim_drv.c || true
+          sed -i 's/DPU_EVENT_LOG(DPU_EVT_DSIM_RESUME/\/\/ DPU_EVENT_LOG(DPU_EVT_DSIM_RESUME/g' drivers/video/fbdev/exynos/dpu_7885/dsim_drv.c || true
 
       - name: Compile Kernel
         run: |
